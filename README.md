@@ -38,7 +38,7 @@ ClinicalBridge provides all four as callable, composable tools — each one stat
 - Uses public FHIR sandbox (r4.smarthealthit.org)
 
 ✅ **AI Factor**
-- Uses Groq API (llama3-70b-8192) for clinical text synthesis
+- Uses Groq API (openai/gpt-oss-120b by default, configurable via `GROQ_MODEL`) for clinical text synthesis
 - Can't be replicated by rule-based systems
 - Judges will see clear LLM usage in discharge summary generation
 
@@ -49,8 +49,8 @@ ClinicalBridge provides all four as callable, composable tools — each one stat
 ### 1. Clone & Setup
 
 ```bash
-git clone https://github.com/yourusername/clinicalbridge-mcp.git
-cd clinicalbridge-mcp
+git clone https://github.com/NinadHirani/clinicalbridge-health-project.git
+cd clinicalbridge-health-project
 python -m venv venv
 source venv/bin/activate  # or `venv\Scripts\activate` on Windows
 pip install -e .
@@ -124,18 +124,10 @@ All patients are 100% synthetic — no real PHI.
 ### Example Test Call
 
 ```bash
-curl -X POST http://localhost:8080/sse \
-  -H "Content-Type: application/json" \
-  -d '{
-    "method": "call_tool",
-    "params": {
-      "name": "get_patient_summary",
-      "arguments": {
-        "patient_id": "87a339d0-8cae-418e-89c7-8651e6aab3c6"
-      }
-    }
-  }'
+curl -X POST "http://localhost:8080/tools/get_patient_summary?patient_id=87a339d0-8cae-418e-89c7-8651e6aab3c6"
 ```
+
+All five tools are exposed as REST endpoints under `/tools/*` (listed in `/agent_card.json`).
 
 ---
 
@@ -339,7 +331,7 @@ Prompt Opinion Platform
                            ├─ FHIR R4 (r4.smarthealthit.org)
                            ├─ OpenFDA API
                            ├─ CMS ICD-10 API
-                           └─ Groq LLM (llama3-70b-8192)
+                           └─ Groq LLM (gpt-oss-120b)
 ```
 
 ---
@@ -349,7 +341,7 @@ Prompt Opinion Platform
 | Component | Technology |
 |---|---|
 | **MCP Framework** | fastmcp (Python) |
-| **LLM** | Groq API (llama3-70b-8192) — free tier |
+| **LLM** | Groq API (openai/gpt-oss-120b) — free tier |
 | **FHIR Server** | HAPI FHIR public sandbox (`r4.smarthealthit.org`) |
 | **Drug Interactions** | OpenFDA Drug Interaction API (free) |
 | **ICD-10 Lookup** | CMS ICD-10 API (free) |

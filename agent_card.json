@@ -4,31 +4,41 @@
   "version": "0.1.0",
   "author": "NinadHirani",
   "protocol": "mcp",
-  "transport": "sse",
-  "mcp_endpoint": "/sse",
+  "transport": "http",
   "sharp_supported": true,
   "data_classification": "SYNTHETIC",
-  "tags": ["healthcare", "discharge-planning", "fhir", "clinical-decision-support", "mcp"],
+  "tags": [
+    "healthcare",
+    "discharge-planning",
+    "fhir",
+    "clinical-decision-support",
+    "mcp"
+  ],
   "tools": [
     {
       "name": "get_patient_summary",
-      "description": "Retrieve structured patient data from FHIR R4 (demographics, conditions, medications, allergies)"
+      "description": "Retrieve structured patient data from FHIR R4 (demographics, conditions, medications, allergies)",
+      "endpoint": "/tools/get_patient_summary"
     },
     {
       "name": "check_drug_interactions",
-      "description": "Check medications for dangerous interactions using FDA data + LLM synthesis"
+      "description": "Check medications for dangerous interactions using FDA data + LLM synthesis",
+      "endpoint": "/tools/check_drug_interactions"
     },
     {
       "name": "get_icd10_suggestions",
-      "description": "Suggest ICD-10-CM billing codes for clinical conditions with confidence scores"
+      "description": "Suggest ICD-10-CM billing codes for clinical conditions with confidence scores",
+      "endpoint": "/tools/get_icd10_suggestions"
     },
     {
       "name": "find_followup_slots",
-      "description": "Find available follow-up appointment slots by specialty and ZIP code"
+      "description": "Find available follow-up appointment slots by specialty and ZIP code",
+      "endpoint": "/tools/find_followup_slots"
     },
     {
       "name": "generate_discharge_summary",
-      "description": "AI-powered synthesis of all clinical data into a complete discharge document"
+      "description": "AI-powered synthesis of all clinical data into a complete discharge document",
+      "endpoint": "/tools/generate_discharge_summary"
     }
   ]
 }

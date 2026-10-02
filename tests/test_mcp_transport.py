@@ -1,36 +1,59 @@
-"""Smoke test: verify the MCP server responds correctly."""
-import httpx
-import pytest
+"""Smoke tests: verify the HTTP server responds correctly.
 
-BASE = "http://localhost:8080"
+Runs in-process with FastAPI's TestClient, so no server needs to be running.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+
+from fastapi.testclient import TestClient
+
+from clinicalbridge.server import app
+
+client = TestClient(app)
 
 
-@pytest.mark.asyncio
-async def test_health():
-    """Test health check endpoint."""
-    async with httpx.AsyncClient() as client:
-        r = await client.get(f"{BASE}/health")
+def test_health():
+    """Health check endpoint."""
+    r = client.get("/health")
     assert r.status_code == 200
     assert r.json()["status"] == "healthy"
 
 
-@pytest.mark.asyncio
-async def test_agent_card():
-    """Test agent card manifest."""
-    async with httpx.AsyncClient() as client:
-        r = await client.get(f"{BASE}/agent_card.json")
+def test_agent_card():
+    """Agent card lists all five tools with their REST endpoints."""
+    r = client.get("/agent_card.json")
     assert r.status_code == 200
     data = r.json()
     assert data["protocol"] == "mcp"
-    assert data["transport"] == "sse"
+    assert data["transport"] == "http"
     assert len(data["tools"]) == 5
-    assert all(tool["name"] for tool in data["tools"])
+    assert all(tool["name"] and tool["endpoint"].startswith("/tools/") for tool in data["tools"])
 
 
-@pytest.mark.asyncio
-async def test_sse_stream():
-    """Test SSE endpoint streams MCP protocol events."""
-    async with httpx.AsyncClient() as client:
-        r = await client.get(f"{BASE}/sse", timeout=5.0)
+def test_dashboard():
+    """Root serves the HTML dashboard."""
+    r = client.get("/")
     assert r.status_code == 200
-    assert "text/event-stream" in r.headers.get("content-type", "")
+    assert "ClinicalBridge MCP" in r.text
+
+
+def test_icd10_endpoint():
+    """ICD-10 tool maps a known condition to its code."""
+    r = client.post("/tools/get_icd10_suggestions", json=["hypertension"])
+    assert r.status_code == 200
+    data = r.json()
+    assert data["suggestions"][0]["primary_code"] == "I10"
+
+
+def test_followup_slots_endpoint():
+    """Follow-up tool returns synthetic slots for the requested specialty."""
+    r = client.post(
+        "/tools/find_followup_slots",
+        params={"specialty": "cardiology", "zip_code": "94102"},
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["specialty"] == "cardiology"
+    assert len(data["slots"]) > 0

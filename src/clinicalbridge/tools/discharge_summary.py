@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime
 from fastmcp import Context
 from ..sharp import extract_sharp
-from ..llm import synthesize
+from ..llm import synthesize, GROQ_MODEL
 from . import get_patient_summary
 from .drug_interactions import check_drug_interactions
 from .icd10_suggestions import get_icd10_suggestions
@@ -89,7 +89,7 @@ Recent Vitals: BP {patient.get('recent_vitals', {}).get('bp', 'N/A')}, HR {patie
             "summary": summary_text,
             "interaction_flags": interactions.get("interactions_found", []),
             "icd10_codes": icd10.get("suggestions", []),
-            "llm_model": "llama3-70b-8192",
+            "llm_model": GROQ_MODEL,
             "data_classification": "SYNTHETIC",
             "audit_id": f"audit-{uuid.uuid4().hex[:8]}"
         }

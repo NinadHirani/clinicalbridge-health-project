@@ -1,13 +1,17 @@
 """Groq LLM Client for AI Synthesis
 
-Uses Groq API (llama3-70b model) for clinical text generation.
+Uses the Groq API (default model: openai/gpt-oss-120b, override with GROQ_MODEL)
+for clinical text generation.
 Get free API key at console.groq.com
 """
 
 import os
 from groq import AsyncGroq
 
-GROQ_MODEL = "llama-3.1-70b-versatile"
+# llama-3.1-70b-versatile and llama-3.3-70b-versatile were shut down by Groq
+# (see https://console.groq.com/docs/deprecations); gpt-oss-120b is the
+# recommended replacement. Set GROQ_MODEL in .env to use another model.
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 
 
 async def synthesize(
@@ -41,6 +45,7 @@ async def synthesize(
             ],
             max_tokens=max_tokens,
             temperature=0.2,  # Low temp for clinical accuracy
+            reasoning_effort="low",  # keep the token budget for the answer itself
         )
         return chat.choices[0].message.content.strip()
     except Exception as e:
