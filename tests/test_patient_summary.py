@@ -21,8 +21,14 @@ async def test_patient_summary_missing_patient_id():
 @pytest.mark.asyncio
 async def test_patient_summary_data_classification():
     """Test that all results include data_classification."""
-    # This will fail without valid FHIR server, but we test the structure
-    result = await get_patient_summary("fake-patient", ctx=None)
-    # Should have error or proper classification
-    if "error" not in result:
-        assert result.get("data_classification") == "SYNTHETIC"
+    fixture = {"resourceType": "Patient", "id": "fixture-patient",
+               "name": [{"given": ["Synthetic"], "family": "Example"}]}
+    with patch("clinicalbridge.tools.FHIRClient") as client:
+        fhir = client.return_value
+        fhir.get_patient = AsyncMock(return_value=fixture)
+        fhir.get_medications = AsyncMock(return_value=[])
+        fhir.get_conditions = AsyncMock(return_value=[])
+        fhir.get_allergies = AsyncMock(return_value=[])
+        result = await get_patient_summary("fixture-patient", ctx=None)
+    assert "error" not in result
+    assert result["data_classification"] == "SYNTHETIC"

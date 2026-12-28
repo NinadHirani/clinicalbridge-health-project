@@ -1,3 +1,5 @@
+> **Development release hold:** Educational fixed synthetic workflow only. The public clinical MCP/REST tool entry points are unavailable until independent review. Open `/demo` to see the fictional workflow; never submit patient data or use it for care.
+
 # ClinicalBridge MCP
 
 **🏥 AI-Powered Clinical Decision Support for Discharge Planning**

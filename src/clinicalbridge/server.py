@@ -9,7 +9,8 @@ import json
 import asyncio
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
+from .demo_policy import demo_workflow, held_tool_response
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -37,40 +38,46 @@ mcp = FastMCP(
 @mcp.tool()
 async def get_patient_summary(patient_id: str, ctx: Context) -> dict:
     """Retrieve structured patient summary from FHIR: demographics, conditions, medications, allergies."""
-    from .tools import get_patient_summary as _fn
-    return await _fn(patient_id, ctx)
+    return held_tool_response()
 
 @mcp.tool()
 async def check_drug_interactions(medications: list[str], patient_id: str = "", ctx: Context = None) -> dict:
     """Check medication list for drug-drug interactions using FDA data and LLM synthesis."""
-    from .tools.drug_interactions import check_drug_interactions as _fn
-    return await _fn(medications, patient_id, ctx)
+    return held_tool_response()
 
 @mcp.tool()
 async def get_icd10_suggestions(conditions: list[str], encounter_type: str = "inpatient", ctx: Context = None) -> dict:
     """Suggest ICD-10-CM billing codes for a list of clinical condition descriptions."""
-    from .tools.icd10_suggestions import get_icd10_suggestions as _fn
-    return await _fn(conditions, encounter_type, ctx)
+    return held_tool_response()
 
 @mcp.tool()
 async def find_followup_slots(specialty: str, zip_code: str, days_from_now: int = 14, ctx: Context = None) -> dict:
     """Find available follow-up appointment slots by specialty and location."""
-    from .tools.followup_slots import find_followup_slots as _fn
-    return await _fn(specialty, zip_code, days_from_now, ctx)
+    return held_tool_response()
 
 @mcp.tool()
 async def generate_discharge_summary(patient_id: str, include_sections: list[str] = None, tone: str = "clinical", ctx: Context = None) -> dict:
     """AI-powered discharge summary: synthesizes patient data, drug interactions, ICD-10 codes into a complete document."""
-    from .tools.discharge_summary import generate_discharge_summary as _fn
-    return await _fn(patient_id, include_sections, tone, ctx)
+    return held_tool_response()
 
 app = FastAPI(title="ClinicalBridge MCP")
+
+@app.middleware("http")
+async def synthetic_demo_boundary(request, call_next):
+    if request.url.path.startswith("/tools/"):
+        return JSONResponse(held_tool_response(), status_code=403)
+    return await call_next(request)
+
+@app.get("/demo")
+async def synthetic_demo():
+    return demo_workflow()
+
 
 # Add CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -87,7 +94,7 @@ async def agent_card():
     """Marketplace discovery manifest."""
     return {
         "name": "ClinicalBridge",
-        "description": "AI-powered clinical decision support for discharge planning",
+        "description": "Synthetic discharge-workflow software demonstration; no clinical use",
         "version": "0.1.0",
         "protocol": "mcp",
         "transport": "http",
@@ -120,6 +127,9 @@ async def agent_card():
         ],
         "sharp_supported": True,
         "data_classification": "SYNTHETIC",
+        "clinical_use": False,
+        "tools_enabled": False,
+        "demo_endpoint": "/demo",
     }
 
 
@@ -203,6 +213,7 @@ async def root():
     <body>
         <div class="container">
             <h1>🏥 ClinicalBridge MCP</h1>
+            <p>Educational demonstration only. Clinical tools are held; <a href="/demo">open the fictional workflow</a>. Do not submit patient records.</p>
             <div class="status">
                 ✅ Service Running<br/>
                 <small>AI-Powered Clinical Decision Support</small>
@@ -250,7 +261,7 @@ def main():
 
     print(f"🏥 ClinicalBridge HTTP Server on {host}:{port}")
 
-    uvicorn.run(app, host=host, port=port, log_level="info")
+    uvicorn.run(app, host=host, port=port, log_level="info", access_log=False)
 
 
 if __name__ == "__main__":

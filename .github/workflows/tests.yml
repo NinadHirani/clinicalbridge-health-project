@@ -30,15 +30,16 @@ jobs:
         run: |
           ruff check src/ --exit-zero
 
-      - name: Format check with black
-        run: |
-          black --check src/ --exit-zero
+      - name: Format check with black (advisory pending formatting review)
+        continue-on-error: true
+        run: black --check src/
 
       - name: Run tests
         run: |
           pytest tests/ -v --tb=short
 
       - name: Build package
+        if: always()
         run: |
           pip install build
           python -m build

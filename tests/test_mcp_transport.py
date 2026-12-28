@@ -39,21 +39,16 @@ def test_dashboard():
     assert "ClinicalBridge MCP" in r.text
 
 
-def test_icd10_endpoint():
-    """ICD-10 tool maps a known condition to its code."""
-    r = client.post("/tools/get_icd10_suggestions", json=["hypertension"])
-    assert r.status_code == 200
-    data = r.json()
-    assert data["suggestions"][0]["primary_code"] == "I10"
+def test_public_tools_are_held():
+    for path in ("/tools/get_icd10_suggestions", "/tools/find_followup_slots",
+                 "/tools/get_patient_summary", "/tools/check_drug_interactions",
+                 "/tools/generate_discharge_summary"):
+        result = client.post(path, json={})
+        assert result.status_code == 403
+        assert result.json()["clinical_use"] is False
 
-
-def test_followup_slots_endpoint():
-    """Follow-up tool returns synthetic slots for the requested specialty."""
-    r = client.post(
-        "/tools/find_followup_slots",
-        params={"specialty": "cardiology", "zip_code": "94102"},
-    )
-    assert r.status_code == 200
-    data = r.json()
-    assert data["specialty"] == "cardiology"
-    assert len(data["slots"]) > 0
+def test_synthetic_demo():
+    result = client.get("/demo")
+    assert result.status_code == 200
+    assert result.json()["data_classification"] == "SYNTHETIC"
+    assert result.json()["clinical_use"] is False
