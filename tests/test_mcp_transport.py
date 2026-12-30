@@ -52,3 +52,23 @@ def test_synthetic_demo():
     assert result.status_code == 200
     assert result.json()["data_classification"] == "SYNTHETIC"
     assert result.json()["clinical_use"] is False
+
+def test_demo_is_fixed_and_held_paths_discard_input(monkeypatch):
+    from clinicalbridge.server import app
+
+    def no_network(*args, **kwargs):
+        raise AssertionError("Demo must not contact a provider")
+
+    monkeypatch.setattr("socket.create_connection", no_network)
+    with TestClient(app) as demo_client:
+        fixture = demo_client.get("/demo").json()
+        assert demo_client.get("/demo", params={"patient_id": "fixture-private"}).json() == fixture
+        response = demo_client.post("/tools/get_patient_summary",
+            params={"patient_id": "fixture-private"}, json={"note": "fixture-private"})
+        assert response.status_code == 403
+        assert "fixture-private" not in response.text
+        dashboard = demo_client.get("/")
+        assert "clinical tools disabled" in dashboard.text
+        for step in fixture["steps"]:
+            assert step["name"] in dashboard.text
+        assert "/tools/get_patient_summary" not in dashboard.text

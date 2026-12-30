@@ -27,3 +27,7 @@ build-backend = "setuptools.build_meta"
 
 [project.scripts]
 clinicalbridge = "clinicalbridge.server:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"

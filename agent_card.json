@@ -1,6 +1,6 @@
 {
   "name": "ClinicalBridge",
-  "description": "AI-powered clinical decision support for discharge planning. Covers patient FHIR data retrieval, drug interaction checking, ICD-10 code suggestions, follow-up scheduling, and AI discharge summary generation. All data is 100% synthetic.",
+  "description": "Fixed synthetic educational workflow; clinical tool calls held.",
   "version": "0.1.0",
   "author": "NinadHirani",
   "protocol": "mcp",
@@ -40,5 +40,8 @@
       "description": "AI-powered synthesis of all clinical data into a complete discharge document",
       "endpoint": "/tools/generate_discharge_summary"
     }
-  ]
+  ],
+  "clinical_use": false,
+  "tools_enabled": false,
+  "demo_endpoint": "/demo"
 }

@@ -7,6 +7,7 @@ Exposes MCP tools as HTTP endpoints.
 import os
 import json
 import asyncio
+from html import escape
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -166,13 +167,22 @@ async def call_generate_discharge_summary(patient_id: str, tone: str = "clinical
 @app.get("/")
 async def root():
     """HTML dashboard."""
+    workflow = demo_workflow()
+    steps = "".join(
+        f'<div class="tool"><h3>{escape(step["name"])}</h3><p>{escape(step["status"])}</p></div>'
+        for step in workflow["steps"]
+    )
     html = """
     <!DOCTYPE html>
-    <html>
+    <html lang="en">
     <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>🏥 ClinicalBridge MCP</title>
         <style>
+            * { box-sizing: border-box; }
             body {
+                margin: 0;
                 font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
                 background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
                 color: #e2e8f0;
@@ -196,7 +206,7 @@ async def root():
             }
             .tools {
                 display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
                 gap: 20px;
                 margin-top: 40px;
             }
@@ -216,40 +226,16 @@ async def root():
             <p>Educational demonstration only. Clinical tools are held; <a href="/demo">open the fictional workflow</a>. Do not submit patient records.</p>
             <div class="status">
                 ✅ Service Running<br/>
-                <small>AI-Powered Clinical Decision Support</small>
+                <small>Fixed synthetic workflow · clinical tools disabled</small>
             </div>
             <div class="tools">
-                <div class="tool">
-                    <h3>1. get_patient_summary</h3>
-                    <p>Retrieve FHIR R4 patient data</p>
-                    <code>POST /tools/get_patient_summary</code>
-                </div>
-                <div class="tool">
-                    <h3>2. check_drug_interactions</h3>
-                    <p>FDA-based interaction checking + LLM synthesis</p>
-                    <code>POST /tools/check_drug_interactions</code>
-                </div>
-                <div class="tool">
-                    <h3>3. get_icd10_suggestions</h3>
-                    <p>Suggest ICD-10-CM billing codes</p>
-                    <code>POST /tools/get_icd10_suggestions</code>
-                </div>
-                <div class="tool">
-                    <h3>4. find_followup_slots</h3>
-                    <p>Find available appointments</p>
-                    <code>POST /tools/find_followup_slots</code>
-                </div>
-                <div class="tool">
-                    <h3>5. generate_discharge_summary</h3>
-                    <p>⭐ AI-powered discharge generation</p>
-                    <code>POST /tools/generate_discharge_summary</code>
-                </div>
+                __SYNTHETIC_STEPS__
             </div>
         </div>
     </body>
     </html>
     """
-    return HTMLResponse(html)
+    return HTMLResponse(html.replace("__SYNTHETIC_STEPS__", steps))
 
 
 def main():
